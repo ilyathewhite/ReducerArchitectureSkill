@@ -20,7 +20,8 @@ Mirror the conventions in the SyncUpsTRA reference app unless the target codebas
 
 - Split features into `<Feature>.swift` for the store namespace and `<Feature>UI.swift` for SwiftUI. Add `<Feature>Env.swift` and `<Feature>State.swift` when they make the feature easier to scan.
 - Treat each feature as one namespace providing `ContentView`, `StoreState`, `MutatingAction`, `EffectAction`, `StoreEnvironment`, `PublishedValue`, `reduce`, and `runEffect`.
-- Create stores with `env: nil`, then install `store.environment` and trigger first store actions in `.connectOnAppear`.
+- Keep `static func store(...)` limited to building the initial state and returning `Store(initialState, env: nil)`. In `.connectOnAppear`, install `store.environment` and establish cross-store bindings, then send any startup actions.
+- Register children that live for the parent’s lifetime with `addChildIfNeeded` in the parent’s `ContentView.init` so they are available on the first render. Register conditional children with `addChild` when needed. If the initial state calls for a conditional child, register it in `.connectOnAppear`.
 - Keep only view-system state in `ContentView`; put feature state, derived values, and coordination state in `StoreState`.
 - UI event handlers must only trigger semantic store actions, directly or through the store's binding, publish, and cancel helpers. Keep feature decisions, calculations, state mutations, and side effects out of views.
 - Route every user-initiated animation through animated store actions. Views declare transitions and render the resulting state; they must not initiate these animations with `withAnimation` or state-observing animation modifiers.
