@@ -28,7 +28,7 @@ Mirror the conventions in the SyncUpsTRA reference app unless the target codebas
 - Do not use `.onChange()` in views for logic or animations. Handle reactions through reducers, effects, or store bindings.
 - Compose UI from small, focused `View` types. Extract sections into views instead of growing a large view with computed view properties or UI-building functions.
 - Keep UI files small. Treat a growing `<Feature>UI.swift` as a signal to extract feature-owned views into `<Feature>Views/`, one view per file; moving a large body into helper properties or functions is not sufficient.
-- Keep synchronous state changes in `reduce` and dependency calls, async work, overlays, timers, and persistence in `runEffect`.
+- `reduce` must be a pure state transition. Given the same `StoreState` and `MutatingAction`, it must produce the same updated state and return the same effect. It may mutate the supplied state and call pure helpers. Read and write external state in `runEffect` through `StoreEnvironment`, including synchronous access hidden behind a helper or computed property. Keep dependency calls, async work, overlays, timers, and persistence in `runEffect`.
 - Use `MutatingAction` only for direct state changes. Use `EffectAction` for dependency work, async work, overlays, child-store coordination, and other non-mutating triggers.
 - Keep workflow coordination visible in store actions and state transitions instead of burying it inside environment closures.
 - Prefer `store.publish(...)`, `store.cancel()`, `store.binding(...)`, and the built-in async effect helpers over ad hoc callbacks or manually started tasks.
@@ -39,9 +39,10 @@ Mirror the conventions in the SyncUpsTRA reference app unless the target codebas
 1. Build `ContentView` first so the UI reveals the actions the store must support.
 2. Add the `StoreState` needed to drive that UI.
 3. Implement `reduce` and `runEffect`.
-4. Add the minimal `StoreEnvironment` surface still required by those effects.
-5. Connect bindings, child stores, and environment hookup in the UI.
-6. Check the changed UI against these event, animation, observation, and view-composition rules; compare against the closest SyncUpsTRA example and add matching tests.
+4. For each changed reducer case, trace its reads and writes through the helpers it calls. With the same state and action, could a change to a shared store, a saved preference, or the current time change the result? Could running the reducer change anything outside the supplied state? If either answer is yes, move that access into an effect.
+5. Add the minimal `StoreEnvironment` surface still required by those effects.
+6. Connect bindings, child stores, and environment hookup in the UI.
+7. Check the changed UI against these event, animation, observation, and view-composition rules; compare against the closest SyncUpsTRA example and add matching tests.
 
 ## Avoid
 
